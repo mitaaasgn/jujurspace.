@@ -376,3 +376,67 @@ async function checkSession() {
 }
 
 checkSession();
+
+// FITUR LUPA PASSWORD ADMIN
+
+document.getElementById("forgotPasswordButton")
+  .addEventListener("click", async () => {
+    const email = document.getElementById("email").value.trim();
+    const status = document.getElementById("resetStatus");
+
+    if (!email) {
+      status.textContent = "Masukkan email admin terlebih dahulu.";
+      return;
+    }
+
+    status.textContent = "Mengirim tautan pemulihan...";
+
+    const { error } = await db.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+
+    if (error) {
+      status.textContent = "Gagal: " + error.message;
+      return;
+    }
+
+    status.textContent = "Tautan reset password sudah dikirim. Periksa email kamu.";
+});
+
+// TAMPILKAN FORM PASSWORD BARU
+
+db.auth.onAuthStateChange(async (event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    document.getElementById("newPasswordSection").hidden = false;
+    document.getElementById("adminLogin").hidden = true;
+  }
+});
+
+// SIMPAN PASSWORD BARU
+
+document.getElementById("saveNewPassword")
+  .addEventListener("click", async () => {
+    const password = document.getElementById("newPassword").value;
+    const status = document.getElementById("resetStatus");
+
+    if (password.length < 8) {
+      status.textContent = "Password minimal 8 karakter.";
+      return;
+    }
+
+    const { error } = await db.auth.updateUser({
+      password: password
+    });
+
+    if (error) {
+      status.textContent = "Gagal mengubah password: " + error.message;
+      return;
+    }
+
+    status.textContent = "Password berhasil diperbarui. Silakan login kembali.";
+
+    await db.auth.signOut();
+
+    document.getElementById("newPasswordSection").hidden = true;
+    document.getElementById("adminLogin").hidden = false;
+});
